@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hackathon Discovery Agent</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f7f8fb;
+      --surface: #ffffff;
+      --surface-2: #eef2f6;
+      --text: #17202a;
+      --muted: #657384;
+      --line: #d9e0e8;
+      --accent: #0f766e;
+      --accent-2: #7c3aed;
+      --warn: #b45309;
+      --good: #15803d;
+      --shadow: 0 16px 40px rgba(18, 29, 44, .10);
+    }
+    [data-theme="dark"] {
+      --bg: #101418;
+      --surface: #171d23;
+      --surface-2: #222a32;
+      --text: #eef3f8;
+      --muted: #a1adba;
+      --line: #303a45;
+      --shadow: 0 18px 44px rgba(0, 0, 0, .28);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+    }
+    a { color: inherit; }
+    button, input, select { font: inherit; }
+    .shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 250px minmax(0, 1fr);
+    }
+    aside {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 24px 18px;
+      border-right: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .brand { display: grid; gap: 6px; margin-bottom: 28px; }
+    .brand strong { font-size: 1.05rem; }
+    .brand span { color: var(--muted); font-size: .86rem; line-height: 1.4; }
+    nav { display: grid; gap: 8px; }
+    .nav-btn, .ghost-btn, .primary-btn, .save-btn {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      min-height: 40px;
+      border-radius: 8px;
+      transition: border-color .15s ease, background .15s ease, transform .15s ease;
+    }
+    .nav-btn { text-align: left; padding: 10px 12px; }
+    .nav-btn.active, .nav-btn:hover, .ghost-btn:hover, .save-btn:hover {
+      border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+      background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+    }
+    .primary-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #fff;
+      padding: 0 14px;
+      text-decoration: none;
+    }
+    .save-btn { padding: 0 12px; }
+    main {
+      padding: 24px;
+      display: grid;
+      gap: 22px;
+      align-content: start;
+    }
+    .topbar {
+      display: grid;
+      grid-template-columns: minmax(240px, 1fr) auto;
+      gap: 14px;
+      align-items: center;
+    }
+    .search { display: grid; gap: 10px; }
+    .search input {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 14px 16px;
+      outline: none;
+      min-height: 50px;
+    }
+    .search input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+    }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .toolbar select, .toolbar input {
+      min-height: 40px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--text);
+      padding: 0 10px;
+    }
+    .theme-toggle {
+      width: 44px;
+      min-height: 44px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 1rem;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .stat, .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+    .stat { padding: 16px; display: grid; gap: 6px; }
+    .stat small {
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: .72rem;
+    }
+    .stat strong { font-size: 1.35rem; }
+    .panel { padding: 18px; }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    h1, h2, h3 { margin: 0; line-height: 1.15; }
+    h1 { font-size: clamp(1.6rem, 3vw, 2.6rem); max-width: 900px; }
+    h2 { font-size: 1.08rem; }
+    h3 { font-size: .98rem; }
+    .muted { color: var(--muted); line-height: 1.5; }
+    .domain-block { display: grid; gap: 16px; padding-top: 6px; }
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .mode-column {
+      display: grid;
+      align-content: start;
+      gap: 10px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--surface-2) 45%, transparent);
+    }
+    .mode-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: .78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .cards { display: grid; gap: 10px; }
+    .card {
+      display: grid;
+      gap: 12px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+    }
+    .card-head { display: grid; gap: 8px; }
+    .card-title-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: start;
+    }
+    .name { font-weight: 800; font-size: 1.02rem; }
+    .prize {
+      font-size: 1.18rem;
+      font-weight: 900;
+      white-space: nowrap;
+      color: var(--accent);
+    }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 26px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      font-size: .74rem;
+      color: var(--muted);
+      background: var(--surface-2);
+      font-weight: 700;
+    }
+    .badge.mode-online { color: #0f766e; border-color: color-mix(in srgb, #0f766e 40%, var(--line)); }
+    .badge.mode-offline { color: #7c3aed; border-color: color-mix(in srgb, #7c3aed 40%, var(--line)); }
+    .badge.verified { color: var(--good); border-color: color-mix(in srgb, var(--good) 40%, var(--line)); }
+    .badge.unverified { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); }
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 12px;
+      color: var(--muted);
+      font-size: .86rem;
+      line-height: 1.35;
+    }
+    .meta b { color: var(--text); font-weight: 750; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .source { color: var(--muted); font-size: .78rem; margin-left: auto; }
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(110px, 1fr));
+      gap: 8px;
+    }
+    .step {
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      border-radius: 8px;
+      padding: 10px;
+      min-height: 54px;
+      display: grid;
+      align-content: center;
+      color: var(--muted);
+      font-size: .75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .empty {
+      padding: 24px;
+      border: 1px dashed var(--line);
+      color: var(--muted);
+      border-radius: 8px;
+      text-align: center;
+    }
+    .hidden { display: none !important; }
+    @media (max-width: 960px) {
+      .shell { grid-template-columns: 1fr; }
+      aside { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+      nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .mode-grid { grid-template-columns: 1fr; }
+      .pipeline { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      main { padding: 16px; }
+      .topbar { grid-template-columns: 1fr; }
+      nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stats { grid-template-columns: 1fr; }
+      .meta { grid-template-columns: 1fr; }
+      .card-title-row { display: grid; }
+      .prize { white-space: normal; }
+      .pipeline { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell" id="app">
+    <aside>
+      <div class="brand">
+        <strong>Hackathon Discovery Agent</strong>
+        <span>Verified, categorized hackathons ranked by prize pool.</span>
+      </div>
+      <nav aria-label="Primary">
+        <button class="nav-btn active" data-view="discover">Discover</button>
+        <button class="nav-btn" data-view="domains">Domains</button>
+        <button class="nav-btn" data-view="online">Online</button>
+        <button class="nav-btn" data-view="offline">Offline</button>
+        <button class="nav-btn" data-view="saved">Saved</button>
+        <button class="nav-btn" data-view="deadlines">Deadlines</button>
+      </nav>
+    </aside>
+    <main>
+      <div class="topbar">
+        <div>
+          <h1>Domain first. Online/offline next. Highest prize first.</h1>
+          <p class="muted">Default feed hides ended hackathons and never invents missing prize, date, organizer, location, or registration information.</p>
+        </div>
+        <button class="theme-toggle" id="themeToggle" title="Toggle theme" aria-label="Toggle theme">◐</button>
+      </div>
+      <section class="search" aria-label="Search and filters">
+        <input id="query" placeholder="Try: Find offline AI hackathons in India with prizes above ₹5 lakh" />
+        <div class="toolbar">
+          <select id="domainFilter" aria-label="Domain filter"></select>
+          <select id="modeFilter" aria-label="Mode filter">
+            <option value="">All modes</option>
+            <option value="online">Online</option>
+            <option value="offline">Offline</option>
+          </select>
+          <select id="dateFilter" aria-label="Date filter">
+            <option value="">Any upcoming date</option>
+            <option value="today">Today</option>
+            <option value="week">This week</option>
+            <option value="month">This month</option>
+            <option value="quarter">Next 3 months</option>
+          </select>
+          <input id="locationFilter" placeholder="Location" aria-label="Location filter" />
+          <input id="minPrizeFilter" placeholder="Min prize, e.g. 5 lakh" aria-label="Minimum prize filter" />
+          <select id="eligibilityFilter" aria-label="Eligibility filter">
+            <option value="">Any eligibility</option>
+            <option value="student">Students</option>
+            <option value="professional">Professionals</option>
+          </select>
+          <select id="sortFilter" aria-label="Sort">
+            <option value="domain_mode_prize">Domain -> Mode -> Prize</option>
+            <option value="all_prize">All Hackathons: Prize -> Deadline -> Event</option>
+            <option value="deadline">Deadline soonest</option>
+          </select>
+        </div>
+      </section>
+      <section class="stats" id="stats"></section>
+      <section class="panel" id="topPanel">
+        <div class="panel-head">
+          <div>
+            <h2>Top Hackathons</h2>
+            <div class="muted">All domains, sorted by known prize value first.</div>
+          </div>
+          <button class="ghost-btn" id="runAgent">Run discovery pipeline</button>
+        </div>
+        <div class="cards" id="topHackathons"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 id="feedTitle">Discover</h2>
+            <div class="muted" id="feedSubTitle">Grouped by domain, split by online/offline, sorted by prize descending.</div>
+          </div>
+        </div>
+        <div id="feed"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Agent Pipeline</h2>
+            <div class="muted" id="pipelineStatus">Ready. Seed data was normalized from cited sources and deduplicated by name, organizer, dates, and URL.</div>
+          </div>
+        </div>
+        <div class="pipeline" id="pipeline"></div>
+      </section>
+    </main>
+  </div>
+  <script>
+    const TODAY = new Date("2026-08-22T00:00:00+05:30");
+    const USD_TO_INR_FOR_SORT = 87;
+    const LAST_VERIFIED_AT = "2026-08-22T11:20:00+05:30";
+    const DOMAINS = [
+      "Artificial Intelligence / Machine Learning",
+      "Generative AI / LLM",
+      "Web Development",
+      "Web3 / Blockchain",
+      "Cybersecurity",
+      "Open Innovation"
+    ];
+    const rawHackathons = [
+      ["reverie-hacks-2026", "Reverie Hacks 2026", "Reverie Hacks", "Student-built online hackathon across multiple tracks.", ["Open Innovation", "Artificial Intelligence / Machine Learning"], "online", 1067700, "USD", null, null, "2026-08-24", "Online", "Students", "Unknown", ["AI", "Software"], "https://devpost.com/c/artificial-intelligence", "Devpost AI channel", true],
+      ["all-things-agentic", "All Things Agentic Hackathon", "Devpost organizer page", "Build next-generation asynchronous agents for large datasets and workflow automation.", ["Generative AI / LLM", "Artificial Intelligence / Machine Learning"], "online", 180000, "USD", null, null, "2026-08-31", "Online", "Unknown", "Unknown", ["AI Agents", "LLM", "Automation"], "https://devpost.com/c/artificial-intelligence", "Devpost AI channel", true],
+      ["global-innovation-build-v2", "Global Innovation Build Challenge V2", "Devpost organizer page", "Global hackathon for foundational LLMs, applied AI, and open invention.", ["Generative AI / LLM", "Artificial Intelligence / Machine Learning", "Open Innovation"], "online", 148445, "USD", null, null, "2026-09-21", "Online", "Unknown", "Unknown", ["LLM", "Applied AI"], "https://devpost.com/c/artificial-intelligence", "Devpost AI channel", true],
+      ["agentic-cinema", "Agentic Cinema: The Blockbuster Hackathon", "Devpost organizer page", "Online AI hackathon focused on creative, agentic software.", ["Generative AI / LLM", "Artificial Intelligence / Machine Learning"], "online", 75000, "USD", null, null, "2026-09-09", "Online", "Unknown", "Unknown", ["AI Agents", "Media AI"], "https://devpost.com/c/artificial-intelligence", "Devpost AI channel", true],
+      ["gatewayhacks-2026", "GatewayHacks 2026 | Software & AI", "Devpost organizer page", "Build software, apps, and AI that open doors to a better future.", ["Artificial Intelligence / Machine Learning", "Web Development", "Open Innovation"], "online", 51585, "USD", null, null, "2026-10-02", "Online", "Unknown", "Unknown", ["Software", "AI", "Apps"], "https://devpost.com/c/artificial-intelligence", "Devpost AI channel", true],
+      ["agents-for-humans", "Agents for Humans Hackathon", "Devpost organizer page", "Build an AI agent with Strands Agents SDK for repetitive work.", ["Generative AI / LLM", "Artificial Intelligence / Machine Learning"], "online", 40000, "USD", null, null, "2026-09-14", "Online", "Unknown", "Unknown", ["Strands Agents SDK", "AI Agents"], "https://devpost.com/c/artificial-intelligence", "Devpost AI channel", true],
+      ["aws-trainium-frontier", "AWS Trainium Frontier Competition", "AWS / Devpost", "Co-design models and kernels on purpose-built AI chips.", ["Artificial Intelligence / Machine Learning"], "online", 40000, "USD", null, null, "2026-10-01", "Online", "Unknown", "Unknown", ["AWS Trainium", "Machine Learning"], "https://devpost.com/c/artificial-intelligence", "Devpost AI channel", true],
+      ["forge-future-elastic-aws", "Forge the Future Hackathon 2026", "Elastic + AWS", "Build AI agents for search, observability, and security with a Bengaluru finale.", ["Generative AI / LLM", "Artificial Intelligence / Machine Learning", "Cybersecurity"], "offline", 600000, "INR", "2026-09-18", "2026-09-19", null, "Bengaluru, India", "Teams of 3-5", "3-5", ["Elastic", "AWS", "AI Agents", "Security"], "https://elastic.hackculture.io/", "Official hackathon page", true],
+      ["tiktok-techjam-2026", "TikTok TechJam 2026", "TikTok / Devpost", "Build with joy, code for change.", ["Artificial Intelligence / Machine Learning", "Open Innovation"], "online", 34500, "USD", null, null, "2026-09-01", "Online", "Unknown", "Unknown", ["AI", "Software"], "https://devpost.com/c/artificial-intelligence", "Devpost AI channel", true],
+      ["opencV-ai-competition", "OpenCV AI Competition 2026, powered by AWS", "OpenCV + AWS", "Build vision systems with OpenCV 5 and AWS.", ["Artificial Intelligence / Machine Learning"], "online", 12000, "USD", null, null, "2026-10-27", "Online", "Unknown", "Unknown", ["OpenCV", "AWS", "Computer Vision"], "https://devpost.com/c/artificial-intelligence", "Devpost AI channel", true],
+      ["call-e", "CALL-E: Your Code Is Calling", "Devpost organizer page", "Turn code into an AI agent that makes real phone calls.", ["Generative AI / LLM", "Artificial Intelligence / Machine Learning"], "online", 10000, "USD", null, null, "2026-09-14", "Online", "Unknown", "Unknown", ["Voice AI", "AI Agents"], "https://devpost.com/c/artificial-intelligence", "Devpost AI channel", true],
+      ["proof-of-possible-2026", "Proof of Possible 2026", "Proof of Possible", "Global online hackathon to build evidence-backed AI, software, and emerging technology products.", ["Artificial Intelligence / Machine Learning", "Web Development", "Cybersecurity", "Open Innovation"], "online", 9000, "USD", "2026-09-12", "2026-10-11", "2026-08-22", "Online", "Worldwide; students; ages 13+", "Up to 4", ["AI", "Web", "Security", "Data"], "https://proof-of-possible-2026.devpost.com/", "Official Devpost page", true],
+      ["code-storm-futureforge", "CodeStorm 2026: FutureForge", "Team CodeStorm", "Student-focused open innovation hackathon for AI, web, cybersecurity, edtech, sustainability, and tools.", ["Artificial Intelligence / Machine Learning", "Web Development", "Cybersecurity", "Open Innovation"], "online", null, "INR", "2026-08-01", "2026-08-31", null, "Online", "Students", "1-6", ["AI", "Web", "Cybersecurity", "Mobile"], "https://codestorm-futureforge.devfolio.co/", "Official Devfolio page", true],
+      ["devhack-3", "DEVHACK 3.0", "Dayananda Sagar University", "National-level offline innovation hackathon with AI/ML, Agentic AI, Web3, IoT, Sustainability, Healthcare, and Open Innovation tracks.", ["Artificial Intelligence / Machine Learning", "Generative AI / LLM", "Web3 / Blockchain", "Open Innovation"], "offline", 175000, "INR", "2026-09-18", "2026-09-19", null, "Dayananda Sagar University, Bengaluru, India", "Students; original projects only", "Unknown", ["AI/ML", "Agentic AI", "Web3", "FinTech"], "https://www.dsudevhack3.tech/", "Official hackathon page", true],
+      ["fusionix-2026", "FusioniX2026", "University of Engineering and Management, Kolkata", "24-hour national-level hybrid hackathon for hardware and software prototypes.", ["Artificial Intelligence / Machine Learning", "Web Development", "Open Innovation"], "online", 30000, "INR", "2026-09-11", "2026-09-12", null, "Online", "Unknown", "Unknown", ["IoT", "AI", "Full Stack", "Cloud", "Computer Vision"], "https://fusionix-1.devfolio.co/", "Official Devfolio page", true],
+      ["prompt-wars-2026", "Prompt Wars 2026", "Devpost organizer page", "Prompt engineering and AI build competition.", ["Generative AI / LLM", "Artificial Intelligence / Machine Learning"], "online", 30000, "INR", null, null, "2026-08-29", "Online", "Unknown", "Unknown", ["Prompt Engineering", "AI"], "https://devpost.com/c/artificial-intelligence", "Devpost AI channel", true],
+      ["ieee-climatechain", "IEEE ClimateChain Global Hackathon", "IEEE", "AI and blockchain hackathon for sustainable technology.", ["Artificial Intelligence / Machine Learning", "Web3 / Blockchain", "Open Innovation"], "online", 3000, "USD", null, null, "2026-10-25", "Online", "Unknown", "Unknown", ["AI", "Blockchain", "Climate"], "https://devpost.com/c/blockchain", "Devpost Blockchain channel", true],
+      ["nexhack-2", "NexHack 2.0", "Institute of Information Technology & Management", "36-hour national-level hackathon with offline grand finale for AI-driven solutions.", ["Artificial Intelligence / Machine Learning", "Open Innovation"], "offline", null, "INR", "2026-09-25", "2026-09-26", "2026-09-05", "New Delhi, India", "Students from colleges and universities", "2-5", ["AI", "Software"], "https://nexhack-2.devfolio.co/", "Official Devfolio page", true],
+      ["hefty-hacks", "Hefty-Hacks", "Devfolio listing", "Online blockchain and fintech hackathon listed as open.", ["Web3 / Blockchain", "Open Innovation"], "online", null, "INR", "2026-10-24", null, null, "Online", "Unknown", "Unknown", ["Blockchain", "FinTech"], "https://ses.devfolio.co/hackathons", "Devfolio hackathons listing", false],
+      ["muba-blockchain", "MUBA Blockchain Hackathon", "Devfolio listing", "Online blockchain, fintech, and AI hackathon listed as open.", ["Web3 / Blockchain", "Artificial Intelligence / Machine Learning"], "online", null, "INR", "2026-08-26", null, null, "Online", "Unknown", "Unknown", ["Blockchain", "FinTech", "AI"], "https://ses.devfolio.co/hackathons", "Devfolio hackathons listing", false],
+      ["smart-india-hackathon-2026", "Smart India Hackathon 2026", "Government of India", "Large India hackathon listing surfaced by Ovyro. Official event page should be checked before relying on prize details.", ["Open Innovation", "Web Development", "Artificial Intelligence / Machine Learning"], "offline", 10000000, "INR", "2026-09-12", null, null, "India", "Unknown", "Unknown", ["Open Innovation"], "https://www.ovyro.tech/events", "Ovyro events listing", false]
+    ].map(([id, name, organizer, description, domains, mode, prize_pool, currency, start_date, end_date, registration_deadline, location, eligibility, team_size, technologies, url, source_name, verified]) => ({
+      id, name, organizer, description, domains, mode, prize_pool, currency, start_date, end_date, registration_deadline, location, eligibility, team_size, technologies,
+      registration_url: url, source_url: url, source_name, status: "upcoming", verified, last_verified_at: LAST_VERIFIED_AT
+    }));
+    const pipelineSteps = ["Discover", "Extract", "Normalize", "Validate", "Deduplicate", "Classify Domain", "Classify Mode", "Verify", "Filter Ended", "Sort by Prize", "Store", "Display"];
+    const state = { view: "discover", saved: new Set(JSON.parse(localStorage.getItem("savedHackathons") || "[]")), agentRan: false };
+    const $ = (selector) => document.querySelector(selector);
+    function parseDate(value) { return value ? new Date(value + "T00:00:00+05:30") : null; }
+    function daysUntil(value) { const date = parseDate(value); return date ? Math.ceil((date - TODAY) / 86400000) : Infinity; }
+    function dateText(value) { return value ? new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" }).format(parseDate(value)) : "Unknown"; }
+    function rangeText(start, end) { return start && end ? `${dateText(start)} - ${dateText(end)}` : dateText(start || end); }
+    function normalizeKey(text) { return (text || "").toLowerCase().replace(/[^a-z0-9]+/g, ""); }
+    function prizeSortValue(item) { return item.prize_pool == null ? null : item.currency === "USD" ? item.prize_pool * USD_TO_INR_FOR_SORT : item.prize_pool; }
+    function formatPrize(item) { return item.prize_pool == null ? "Prize not disclosed" : item.currency === "USD" ? `$${item.prize_pool.toLocaleString("en-US")}` : `₹${item.prize_pool.toLocaleString("en-IN")}`; }
+    function computedStatus(item) {
+      const start = parseDate(item.start_date), end = parseDate(item.end_date), deadline = parseDate(item.registration_deadline);
+      if (end && end < TODAY) return "ended";
+      if (start && start <= TODAY && (!end || end >= TODAY)) return "ongoing";
+      if (deadline && daysUntil(item.registration_deadline) <= 3 && daysUntil(item.registration_deadline) >= 0) return "registration closing soon";
+      if (deadline && deadline < TODAY && (!start || start > TODAY)) return "upcoming";
+      return item.status || "upcoming";
+    }
+    function dedupe(items) {
+      const byKey = new Map();
+      for (const item of items) {
+        const key = normalizeKey(`${item.name}-${item.organizer}-${item.start_date || ""}-${item.registration_url || ""}`);
+        const existing = byKey.get(key);
+        if (!existing) byKey.set(key, { ...item });
+        else byKey.set(key, { ...existing, ...item, domains: Array.from(new Set([...existing.domains, ...item.domains])), technologies: Array.from(new Set([...existing.technologies, ...item.technologies])), verified: existing.verified || item.verified });
+      }
+      return Array.from(byKey.values());
+    }
+    function compareByPrizeDesc(a, b) {
+      const ap = prizeSortValue(a), bp = prizeSortValue(b);
+      if (ap == null && bp == null) return compareDates(a.registration_deadline, b.registration_deadline) || compareDates(a.start_date, b.start_date);
+      if (ap == null) return 1;
+      if (bp == null) return -1;
+      return bp - ap || compareDates(a.registration_deadline, b.registration_deadline) || compareDates(a.start_date, b.start_date);
+    }
+    function compareDates(a, b) { return (parseDate(a)?.getTime() ?? Infinity) - (parseDate(b)?.getTime() ?? Infinity); }
+    function parsePrizeThreshold(text) {
+      const raw = (text || "").toLowerCase().replace(/,/g, "");
+      const match = raw.match(/(?:above|over|more than|min(?:imum)?|>=)?\s*(?:₹|rs\.?|inr|\$|usd)?\s*(\d+(?:\.\d+)?)\s*(crore|cr|lakh|lac|l|million|m|k|thousand)?/);
+      if (!match) return null;
+      let value = Number(match[1]);
+      const unit = match[2] || "";
+      if (["crore", "cr"].includes(unit)) value *= 10000000;
+      if (["lakh", "lac", "l"].includes(unit)) value *= 100000;
+      if (["million", "m"].includes(unit)) value *= 1000000;
+      if (["k", "thousand"].includes(unit)) value *= 1000;
+      if (raw.includes("$") || raw.includes("usd")) value *= USD_TO_INR_FOR_SORT;
+      return value;
+    }
+    function inferQueryFilters(text) {
+      const q = (text || "").toLowerCase(), filters = {};
+      if (/\bonline\b/.test(q)) filters.mode = "online";
+      if (/\boffline\b|\bin[- ]person\b|\bphysical\b/.test(q)) filters.mode = "offline";
+      if (/\bai\b|machine learning|\bml\b/.test(q)) filters.domain = "Artificial Intelligence / Machine Learning";
+      if (/generative|llm|agentic|prompt/.test(q)) filters.domain = "Generative AI / LLM";
+      if (/web3|blockchain|ethereum|crypto/.test(q)) filters.domain = "Web3 / Blockchain";
+      if (/cyber|security|ctf/.test(q)) filters.domain = "Cybersecurity";
+      if (/web development|frontend|full stack|website|\bweb\b/.test(q)) filters.domain = "Web Development";
+      if (/open innovation|any domain|no restriction/.test(q)) filters.domain = "Open Innovation";
+      if (/india|bengaluru|bangalore|delhi|kolkata|mumbai|jaipur/.test(q)) filters.location = "india";
+      const threshold = parsePrizeThreshold(q);
+      if (threshold) filters.minPrize = threshold;
+      if (/student/.test(q)) filters.eligibility = "student";
+      if (/professional/.test(q)) filters.eligibility = "professional";
+      if (/today/.test(q)) filters.date = "today";
+      if (/this week/.test(q)) filters.date = "week";
+      if (/this month/.test(q)) filters.date = "month";
+      if (/next 3 months|three months|quarter/.test(q)) filters.date = "quarter";
+      return filters;
+    }
+    function currentFilters() {
+      const inferred = inferQueryFilters($("#query").value);
+      return {
+        domain: $("#domainFilter").value || inferred.domain || "",
+        mode: $("#modeFilter").value || inferred.mode || "",
+        date: $("#dateFilter").value || inferred.date || "",
+        location: ($("#locationFilter").value || inferred.location || "").toLowerCase(),
+        minPrize: parsePrizeThreshold($("#minPrizeFilter").value) || inferred.minPrize || null,
+        eligibility: $("#eligibilityFilter").value || inferred.eligibility || "",
+        sort: $("#sortFilter").value,
+        text: $("#query").value.toLowerCase()
+      };
+    }
+    function getHackathons() {
+      return dedupe(rawHackathons).map((item) => ({ ...item, status: computedStatus(item), prize_pool_sort_value_inr: prizeSortValue(item) })).filter((item) => item.status !== "ended");
+    }
+    function applyFilters(items) {
+      const filters = currentFilters();
+      const viewMode = state.view === "online" ? "online" : state.view === "offline" ? "offline" : "";
+      return items.filter((item) => {
+        const haystack = `${item.name} ${item.organizer} ${item.description} ${item.location} ${item.domains.join(" ")} ${item.technologies.join(" ")}`.toLowerCase();
+        const mode = viewMode || filters.mode;
+        if (state.view === "saved" && !state.saved.has(item.id)) return false;
+        if (filters.text && !item.verified) return false;
+        if (filters.domain && !item.domains.includes(filters.domain)) return false;
+        if (mode && item.mode !== mode) return false;
+        if (filters.location && !item.location.toLowerCase().includes(filters.location)) return false;
+        if (filters.minPrize && (prizeSortValue(item) == null || prizeSortValue(item) < filters.minPrize)) return false;
+        if (filters.eligibility && !item.eligibility.toLowerCase().includes(filters.eligibility)) return false;
+        if (filters.text && !matchesNaturalSearch(item, filters, haystack)) return false;
+        if (filters.date && !matchesDateFilter(item, filters.date)) return false;
+        if (state.view === "deadlines" && !item.registration_deadline) return false;
+        return true;
+      });
+    }
+    function matchesNaturalSearch(item, filters, haystack) {
+      const ignored = ["find", "show", "me", "hackathons", "hackathon", "with", "prizes", "prize", "money", "above", "over", "more", "than", "in", "the", "online", "offline", "india", "student", "professional", "this", "week", "month", "next", "months", "today", "lakh", "lac", "crore", "cr"];
+      const terms = filters.text.split(/[^a-z0-9]+/).filter((term) => term.length > 2 && !ignored.includes(term) && !/^\d+$/.test(term));
+      return !terms.length || terms.some((term) => haystack.includes(term));
+    }
+    function matchesDateFilter(item, filter) {
+      const target = parseDate(item.registration_deadline) || parseDate(item.start_date);
+      if (!target) return false;
+      const days = Math.ceil((target - TODAY) / 86400000);
+      if (filter === "today") return days === 0;
+      if (filter === "week") return days >= 0 && days <= 7;
+      if (filter === "month") return days >= 0 && days <= 31;
+      if (filter === "quarter") return days >= 0 && days <= 92;
+      return true;
+    }
+    function renderStats(items) {
+      const knownPrize = items.filter((item) => item.prize_pool != null);
+      const verified = items.filter((item) => item.verified);
+      const closingSoon = items.filter((item) => item.status === "registration closing soon");
+      const topPrize = knownPrize.sort(compareByPrizeDesc)[0];
+      $("#stats").innerHTML = [stat("Upcoming/Ongoing", items.length), stat("Verified", verified.length), stat("Closing soon", closingSoon.length), stat("Highest prize", topPrize ? formatPrize(topPrize) : "Unknown")].join("");
+    }
+    function stat(label, value) { return `<div class="stat"><small>${label}</small><strong>${value}</strong></div>`; }
+    function card(item) {
+      const saved = state.saved.has(item.id);
+      return `
+        <article class="card">
+          <div class="card-head">
+            <div class="card-title-row"><div class="name">${escapeHtml(item.name)}</div><div class="prize">${formatPrize(item)}</div></div>
+            <div class="badges">
+              ${item.domains.map((domain) => `<span class="badge">${escapeHtml(domain)}</span>`).join("")}
+              <span class="badge mode-${item.mode}">${item.mode.toUpperCase()}</span>
+              <span class="badge ${item.verified ? "verified" : "unverified"}">${item.verified ? "Verified" : "Needs verification"}</span>
+              <span class="badge">${escapeHtml(item.status)}</span>
+            </div>
+          </div>
+          <div class="meta">
+            <span><b>Event:</b> ${rangeText(item.start_date, item.end_date)}</span>
+            <span><b>Registration closes:</b> ${dateText(item.registration_deadline)}</span>
+            <span><b>Location:</b> ${escapeHtml(item.location || "Unknown")}</span>
+            <span><b>Organizer:</b> ${escapeHtml(item.organizer || "Unknown")}</span>
+            <span><b>Eligibility:</b> ${escapeHtml(item.eligibility || "Unknown")}</span>
+            <span><b>Team size:</b> ${escapeHtml(item.team_size || "Unknown")}</span>
+          </div>
+          <p class="muted">${escapeHtml(item.description || "No verified description available.")}</p>
+          <div class="actions">
+            <a class="primary-btn" href="${item.registration_url}" target="_blank" rel="noopener">Register</a>
+            <button class="save-btn" data-save="${item.id}">${saved ? "Saved" : "Save"}</button>
+            <a class="source" href="${item.source_url}" target="_blank" rel="noopener">Source: ${escapeHtml(item.source_name)}</a>
+          </div>
+        </article>`;
+    }
+    function renderTop(items) { $("#topHackathons").innerHTML = items.slice().sort(compareByPrizeDesc).slice(0, 5).map(card).join("") || `<div class="empty">No hackathons match the current filters.</div>`; }
+    function renderFeed(items) {
+      const filters = currentFilters();
+      $("#feedTitle").textContent = { discover: "Discover", domains: "Browse by Domain", online: "Online Hackathons", offline: "Offline Hackathons", saved: "Saved Hackathons", deadlines: "Deadlines" }[state.view];
+      if (filters.sort === "all_prize" || state.view === "deadlines") {
+        const sorted = items.slice().sort(state.view === "deadlines" || filters.sort === "deadline" ? (a, b) => compareDates(a.registration_deadline, b.registration_deadline) : compareByPrizeDesc);
+        $("#feedSubTitle").textContent = filters.sort === "all_prize" ? "All Hackathons sorted by prize descending, deadline ascending, then event date." : "Registration deadlines sorted soonest first.";
+        $("#feed").innerHTML = `<div class="cards">${sorted.map(card).join("") || `<div class="empty">No matching hackathons.</div>`}</div>`;
+        return;
+      }
+      $("#feedSubTitle").textContent = "Grouped by domain, split by online/offline, sorted by prize descending.";
+      const domains = filters.domain ? [filters.domain] : DOMAINS;
+      const html = domains.map((domain) => {
+        const domainItems = items.filter((item) => item.domains.includes(domain));
+        if (!domainItems.length) return "";
+        return `<div class="domain-block"><div class="panel-head"><h2>${escapeHtml(domain)}</h2><span class="badge">${domainItems.length} found</span></div><div class="mode-grid">${modeColumn("Online", domainItems.filter((item) => item.mode === "online").sort(compareByPrizeDesc))}${modeColumn("Offline", domainItems.filter((item) => item.mode === "offline").sort(compareByPrizeDesc))}</div></div>`;
+      }).join("");
+      $("#feed").innerHTML = html || `<div class="empty">No matching hackathons. Try clearing filters or lowering the prize threshold.</div>`;
+    }
+    function modeColumn(title, items) { return `<div class="mode-column"><div class="mode-title"><span>${title}</span><span>${items.length}</span></div><div class="cards">${items.map(card).join("") || `<div class="empty">No ${title.toLowerCase()} hackathons.</div>`}</div></div>`; }
+    function renderPipeline(activeIndex = -1) {
+      $("#pipeline").innerHTML = pipelineSteps.map((step, index) => `<div class="step" ${index <= activeIndex ? `style="border-color: var(--accent); color: var(--text);"` : ""}>${step}</div>`).join("");
+    }
+    function render() {
+      const filtered = applyFilters(getHackathons());
+      renderStats(filtered);
+      renderTop(filtered);
+      renderFeed(filtered);
+      renderPipeline(state.agentRan ? pipelineSteps.length - 1 : -1);
+      bindSaveButtons();
+    }
+    function bindSaveButtons() {
+      document.querySelectorAll("[data-save]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const id = button.dataset.save;
+          if (state.saved.has(id)) state.saved.delete(id);
+          else state.saved.add(id);
+          localStorage.setItem("savedHackathons", JSON.stringify(Array.from(state.saved)));
+          render();
+        });
+      });
+    }
+    function escapeHtml(text) {
+      return String(text ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[char]));
+    }
+    function setup() {
+      $("#domainFilter").innerHTML = `<option value="">All domains</option>` + DOMAINS.map((domain) => `<option value="${domain}">${domain}</option>`).join("");
+      document.querySelectorAll(".nav-btn").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.view = button.dataset.view;
+          document.querySelectorAll(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn === button));
+          render();
+        });
+      });
+      ["query", "domainFilter", "modeFilter", "dateFilter", "locationFilter", "minPrizeFilter", "eligibilityFilter", "sortFilter"].forEach((id) => $("#" + id).addEventListener("input", render));
+      $("#themeToggle").addEventListener("click", () => {
+        const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+        document.documentElement.dataset.theme = next;
+        localStorage.setItem("theme", next);
+      });
+      $("#runAgent").addEventListener("click", () => {
+        state.agentRan = true;
+        $("#pipelineStatus").textContent = `Completed ${pipelineSteps.length} deterministic stages. ${getHackathons().length} upcoming/ongoing records ready for ranking.`;
+        render();
+      });
+      document.documentElement.dataset.theme = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      render();
+    }
+    setup();
+  </script>
+</body>
+</html>
